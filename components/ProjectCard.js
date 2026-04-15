@@ -2,6 +2,19 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import styles from '../styles/ProjectCard.module.css';
 
+const FALLBACK_THUMBNAILS = {
+  'ai-prompt': 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=600&h=400&fit=crop&crop=center',
+  'video-ai': 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&h=400&fit=crop&crop=center',
+};
+
+const DEFAULT_THUMBNAIL = 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=600&h=400&fit=crop&crop=center';
+
+function resolveThumbnail(thumbnail) {
+  if (!thumbnail) return DEFAULT_THUMBNAIL;
+  if (thumbnail.startsWith('http')) return thumbnail;
+  return FALLBACK_THUMBNAILS[thumbnail] ?? DEFAULT_THUMBNAIL;
+}
+
 const ProjectCard = ({ project, index }) => {
   const handleClick = () => {
     if (project.url) {
@@ -45,7 +58,7 @@ const ProjectCard = ({ project, index }) => {
     >
       <div className={styles.imageContainer}>
         <Image
-          src={project.thumbnail}
+          src={resolveThumbnail(project.thumbnail)}
           alt={project.title}
           width={600}
           height={400}

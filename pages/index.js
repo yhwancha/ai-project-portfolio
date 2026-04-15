@@ -1,23 +1,10 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import ProjectCard from '../components/ProjectCard';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { projects } from '../data/projects';
 import styles from '../styles/Home.module.css';
+import { getProjects } from '../lib/notion';
+import { projects as fallbackProjects } from '../data/projects';
 
-export default function Home() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [projectsData, setProjectsData] = useState([]);
-
-  useEffect(() => {
-    // Simulate API call
-    const timer = setTimeout(() => {
-      setProjectsData(projects);
-      setIsLoading(false);
-    }, 1500);
-
-    return () => clearTimeout(timer);
-  }, []);
+export default function Home({ projectsData }) {
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -68,38 +55,23 @@ export default function Home() {
       </motion.header>
 
       <main className={styles.main}>
-        <AnimatePresence mode="wait">
-          {isLoading ? (
-            <motion.div
-              key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              <LoadingSpinner />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="projects"
-              className={styles.projectsGrid}
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-            >
-              {projectsData.map((project, index) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  index={index}
-                />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <motion.div
+          className={styles.projectsGrid}
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+        >
+          {projectsData.map((project, index) => (
+            <ProjectCard
+              key={project.id}
+              project={project}
+              index={index}
+            />
+          ))}
+        </motion.div>
       </main>
 
-      <motion.footer 
+      <motion.footer
         className={styles.footer}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -110,4 +82,22 @@ export default function Home() {
       </motion.footer>
     </div>
   );
-} 
+}
+
+export async function getStaticProps() {
+  try {
+    const notionData = await getProjects();
+    // 유효한 제목이 있는 프로젝트만 사용
+    const projectsData = notionData.filter(p => p.title);
+    return {
+      props: { projectsData: projectsData.length > 0 ? projectsData : fallbackProjects },
+      revalidate: 60, // 60초마다 Notion 데이터 자동 갱신
+    };
+  } catch (error) {
+    console.error('Notion fetch failed, using fallback data:', error);
+    return {
+      props: { projectsData: fallbackProjects },
+      revalidate: 60,
+    };
+  }
+}
